@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a focused improvement or use case.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the use case, not only the proposed implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Sensor or platform considerations
+      description: How should this behave when a sensor or Godot monitor is unavailable?
