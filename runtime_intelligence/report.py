@@ -1,13 +1,24 @@
 from __future__ import annotations
-from collections import defaultdict
 from datetime import datetime, timezone
+import math
 from typing import Any
 
 def _stats(values):
-    values = [float(v) for v in values if isinstance(v, (int, float))]
+    values = [
+        float(v)
+        for v in values
+        if isinstance(v, (int, float))
+        and not isinstance(v, bool)
+        and math.isfinite(float(v))
+    ]
     if not values: return None
     return {"min": round(min(values), 3), "mean": round(sum(values)/len(values), 3),
             "max": round(max(values), 3), "samples": len(values)}
+
+def _gib(used_bytes):
+    if isinstance(used_bytes, bool) or not isinstance(used_bytes, (int, float)):
+        return None
+    return used_bytes / 1024**3
 
 def build_report(records: list[dict[str, Any]]) -> dict[str, Any]:
     hosts = [r for r in records if r.get("type") == "host"]
@@ -22,7 +33,7 @@ def build_report(records: list[dict[str, Any]]) -> dict[str, Any]:
         "host": {
             "cpu_total_percent": _stats([r.get("cpu", {}).get("total_percent") for r in hosts]),
             "ram_percent": _stats([r.get("memory", {}).get("percent") for r in hosts]),
-            "ram_used_gib": _stats([r.get("memory", {}).get("used_bytes", 0)/1024**3 for r in hosts]),
+            "ram_used_gib": _stats([_gib(r.get("memory", {}).get("used_bytes")) for r in hosts]),
             "nvidia_gpu_percent": _stats([
                 (r.get("nvidia_gpu") or [{}])[0].get("utilization_percent") for r in hosts
             ]),
@@ -73,6 +84,10 @@ def markdown_report(report: dict[str, Any]) -> str:
         f"- Static memory (bytes): {fmt(report['godot']['static_memory_bytes'])}",
         "", "## Events"
     ]
-    lines += [f"- {e.get('name')} at {e.get('timestamp')}: {e.get('details', {})}" for e in report["events"]] or ["- None recorded"]
+    event_lines = [
+        f"- {e.get('name')} at {e.get('timestamp')}: {e.get('details', {})}"
+        for e in report["events"]
+    ]
+    lines += event_lines if event_lines else ["- None recorded"]
     lines += ["", "## Interpretation cautions"] + [f"- {c}" for c in report["caveats"]]
     return "\n".join(lines) + "\n"

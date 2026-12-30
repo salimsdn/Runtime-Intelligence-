@@ -11,7 +11,9 @@ class SampleStore:
         self.path = self.directory / "samples.jsonl"
         self.session_path = self.directory / "session.json"
         self.lock = threading.Lock()
-        self.history = deque(maxlen=history_limit)
+        if isinstance(history_limit, bool) or not isinstance(history_limit, int):
+            raise ValueError("history_limit must be an integer")
+        self.history = deque(maxlen=max(1, history_limit))
         self.session = {"started_at": time.time(), "records_written": 0}
 
     def append(self, record: dict[str, Any]):

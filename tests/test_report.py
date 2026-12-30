@@ -16,3 +16,25 @@ def test_report_stats():
     report = build_report(records)
     assert report["host"]["cpu_total_percent"]["mean"] == 40
     assert report["godot"]["fps"]["min"] == 50
+
+def test_report_ignores_missing_and_nonfinite_values():
+    records = [
+        {"type": "host", "cpu": {"total_percent": float("nan")},
+         "memory": {"percent": True, "used_bytes": "unknown"}},
+        {"type": "host", "cpu": {"total_percent": 25},
+         "memory": {"percent": 50, "used_bytes": 1024**3}},
+    ]
+    report = build_report(records)
+    assert report["host"]["cpu_total_percent"] == {
+        "min": 25.0,
+        "mean": 25.0,
+        "max": 25.0,
+        "samples": 1,
+    }
+
+def test_markdown_report_has_empty_events_section():
+    from runtime_intelligence.report import markdown_report
+
+    report = build_report([])
+    markdown = markdown_report(report)
+    assert "- None recorded" in markdown

@@ -1,5 +1,9 @@
 from __future__ import annotations
-import argparse, json, threading, time
+import argparse
+import json
+import math
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -70,6 +74,8 @@ def make_handler(state):
                 length = int(self.headers.get("Content-Length", "0"))
                 if length <= 0 or length > 8192: raise ValueError("invalid body size")
                 payload = json.loads(self.rfile.read(length))
+                if not isinstance(payload, dict):
+                    raise ValueError("request body must be a JSON object")
                 if route == "/godot_sample":
                     if payload.get("type") != "godot":
                         raise ValueError("type must be godot")
@@ -79,8 +85,20 @@ def make_handler(state):
                         raise ValueError("unexpected fields")
                     if not isinstance(payload.get("monitors", {}), dict):
                         raise ValueError("monitors must be an object")
-                    payload["timestamp"] = float(payload.get("timestamp", time.time()))
+                    timestamp = payload.get("timestamp", time.time())
+                    if isinstance(timestamp, bool) or not isinstance(timestamp, (int, float)):
+                        raise ValueError("timestamp must be a number")
+                    if not math.isfinite(float(timestamp)):
+                        raise ValueError("timestamp must be finite")
+                    payload["timestamp"] = float(timestamp)
                     payload["type"] = "godot"
+                    for field in ("fps", "frame_time_ms", "process_frames"):
+                        if field in payload:
+                            value = payload[field]
+                            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                                raise ValueError(f"{field} must be a number")
+                            if not math.isfinite(float(value)):
+                                raise ValueError(f"{field} must be finite")
                     state.store.append(payload)
                 else:
                     name = payload.get("name")
