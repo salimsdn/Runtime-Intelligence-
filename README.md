@@ -1,109 +1,96 @@
-# Runtime Intelligence (prototype)
+# Runtime Intelligence
 
-A lightweight, local-first monitor for Godot 4.x projects. Python samples host telemetry;
-a small GDScript autoload reports Godot runtime metrics. Samples are stored as JSONL and
-can be summarized into a Markdown report.
+[![Tests](https://github.com/salimsdn/Runtime-Intelligence-/actions/workflows/tests.yml/badge.svg)](https://github.com/salimsdn/Runtime-Intelligence-/actions/workflows/tests.yml)
 
-## Scope and safety
+A lightweight, local-first runtime monitor for Godot 4 projects. A small Python service records host telemetry while an optional GDScript autoload samples engine metrics. Inspect live snapshots, mark scenario boundaries, and export a Markdown report without sending data off your machine.
 
-- Read-only with respect to the host and the game project.
-- Binds the HTTP service to `127.0.0.1` only.
-- No shell execution, remote access, telemetry upload, or automatic code editing.
-- Monitoring is best-effort. Sensor availability depends on Windows, drivers and hardware.
-- Monitoring itself consumes resources; use a 1-second interval initially and compare
-  against an unmonitored baseline.
+> This is an early-stage monitoring tool, not a certified benchmark suite. If it helps your project, consider giving it a star or contributing a test, bug report, or improvement.
 
-This is a monitoring foundation, not a certified benchmark suite. Avoid comparing runs
-unless resolution, renderer, scene, game settings, power mode, background workload and
-test duration are controlled.
+## What it measures
 
-## Requirements
+- **Host:** CPU utilization and frequency, memory and swap use, disk throughput, and optional NVIDIA GPU utilization, memory, temperature, and graphics clock.
+- **Godot:** FPS, approximate frame time, process and physics-process time, object and node counts, static memory, and selected physics/rendering monitors.
+- **Scenarios:** timestamped events let you label the start and end of a test run in reports.
+- **Reports:** JSON endpoints for integrations plus a readable Markdown summary.
 
-- Windows 10/11 (first target); Python 3.10+
-- `psutil`
-- Godot 4.5.1 or later (GDScript bridge is deliberately simple)
+Monitoring is best-effort: sensor availability depends on the operating system, drivers, hardware, and Godot version. Interpret utilization carefully; a high or low reading alone does not identify a bottleneck.
 
-Install Python dependency:
+## Quick start
+
+**Requirements:** Python 3.10 or newer, Windows 10/11 (the first supported target), and Godot 4.5.1 or newer for engine metrics. Python host sampling can be tried on other platforms, but they are not yet validated.
+
+1. Clone this repository and open a terminal in its directory.
+2. Install the Python dependency and start the local service:
+
+   ```powershell
+   py -m pip install -r requirements.txt
+   py -m runtime_intelligence.server --interval 1
+   ```
+
+   The service listens on `http://127.0.0.1:8765`. Leave this terminal open.
+3. In a second terminal, check that it is running:
+
+   ```powershell
+   Invoke-RestMethod http://127.0.0.1:8765/health
+   ```
+
+4. In Godot, copy `godot/runtime_intelligence.gd` into your project, then add it under **Project > Project Settings > Autoload** with the name `RuntimeIntelligence`.
+5. Run your project and inspect `http://127.0.0.1:8765/snapshot`. Stop the service with `Ctrl+C`.
+
+Without the Godot autoload, the service still collects host samples and produces a host-only report.
+
+## API
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `GET` | `/health` | Check service availability |
+| `GET` | `/snapshot` | Latest host and Godot samples |
+| `GET` | `/history?seconds=60` | Recent samples (up to 24 hours) |
+| `GET` | `/report` | Summary as JSON |
+| `GET` | `/report.md` | Summary as Markdown |
+| `POST` | `/event` | Record a named event |
+
+Example event request:
 
 ```powershell
-py -m pip install -r requirements.txt
+Invoke-RestMethod -Method Post `
+  -Uri http://127.0.0.1:8765/event `
+  -ContentType 'application/json' `
+  -Body '{"name":"simulation_started","details":{"scenario":"500_npcs"}}'
 ```
 
-Optional GPU telemetry:
-- NVIDIA: install current NVIDIA drivers and ensure `nvidia-smi` is available on PATH.
-- AMD/Intel: GPU utilization/temperature are not yet implemented by this prototype.
-- CPU/GPU temperature and clocks are not reliably exposed by standard Windows APIs.
-  For those, use LibreHardwareMonitor separately; this prototype does not scrape its UI
-  or require elevated privileges.
-
-## Start
-
-From this directory:
-
-```powershell
-py -m runtime_intelligence.server --interval 1
-```
-
-The service listens on `http://127.0.0.1:8765`. Check:
-
-- `GET /health`
-- `GET /snapshot`
-- `GET /history?seconds=60`
-- `GET /report`
-
-The server writes data to `data/samples.jsonl` and metadata to `data/session.json`.
-
-## Connect Godot
-
-1. Copy `godot/runtime_intelligence.gd` into your project, e.g. `res://addons/runtime_intelligence/runtime_intelligence.gd`.
-2. In Project > Project Settings > Autoload, add it as `RuntimeIntelligence`.
-3. Run the game. It posts a small runtime sample to the local Python service once per second.
-4. Disable the autoload to stop Godot-side sampling.
-
-The script uses Godot's `Performance` monitors where available. Some monitors may return
-zero or be unavailable on a particular Godot version/platform; zero should not be
-interpreted as proof of zero work.
-
-## Mark simulation boundaries
-
-Optional: from a test controller, call:
+In a Godot test controller, the autoload offers the same marker:
 
 ```gdscript
 RuntimeIntelligence.mark_event("simulation_started", {"scenario": "500_npcs"})
 RuntimeIntelligence.mark_event("simulation_finished", {"scenario": "500_npcs"})
 ```
 
-Events are recorded with timestamps so reports can distinguish a simulation window.
+Samples are appended to `data/samples.jsonl`; session metadata is written to `data/session.json`. These local runtime files are git-ignored.
 
-## Claude / MCP integration
+## Optional NVIDIA telemetry
 
-This prototype exposes a stable localhost HTTP API, not a new MCP server. Your existing
-MCP server can later add read-only tools that call:
+Install current NVIDIA drivers and make sure `nvidia-smi` is available on `PATH`. Disable NVIDIA sampling with `--no-nvidia`. AMD and Intel GPU telemetry, CPU/GPU temperatures on other hardware, and per-process GPU utilization are not implemented.
 
-- `GET /snapshot`
-- `GET /history?seconds=120`
-- `GET /report`
-- `POST /event` with `{"name":"simulation_started","details":{"scenario":"..."}}`
+## Safety and interpretation
 
-Do not add arbitrary URL fetching or shell execution to MCP. Keep the allowlist fixed.
-If your current MCP server cannot be modified, a separate small MCP adapter can be added
-later once its implementation and transport are known.
+- The HTTP service binds to loopback (`127.0.0.1`) only; it is not intended to be exposed to a network.
+- The tool reads telemetry and writes local samples. It does not execute shell commands, access remote URLs, upload telemetry, or edit your game project.
+- Sensor reads are best-effort and may be unavailable. Missing readings are not zero.
+- Sampling has overhead. Compare against an unmonitored baseline and begin with a 1-second interval.
+- For repeatable comparisons, keep resolution, renderer, scene, game settings, power mode, background workload, warm-up, and run duration consistent.
 
-## Data format
+## Contributing
 
-Each JSONL row is a timestamped record with `type`:
-- `host`: CPU, RAM, disk and optional NVIDIA telemetry
-- `godot`: FPS, frame time and selected engine monitors
-- `event`: named simulation markers
+Bug reports, reproducible examples, tests, and focused improvements are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development setup and project boundaries. Please avoid including private gameplay data or machine-specific telemetry in issues.
 
-The report includes observed min/mean/max and sample counts. It does not claim a bottleneck
-from utilization alone. Interpretations are deliberately cautious.
+## Current limitations
 
-## Limitations / next steps
+- GPU telemetry currently supports NVIDIA only.
+- The Godot bridge reports engine-level monitors, not the execution time of every script.
+- There is no warm-up or benchmark orchestration; controlled scenarios are the user's responsibility.
+- Sensor and monitor availability varies by platform, hardware, drivers, and Godot version.
 
-- No GPU vendor-neutral telemetry yet.
-- No CPU/GPU temperature unless a supported sensor source is added.
-- No per-process GPU utilization in this first version.
-- The Godot bridge measures engine-level metrics, not every script's own execution time.
-- Add controlled benchmark scenarios and a warm-up period before treating results as
-  comparable.
+## License
+
+MIT. See [LICENSE](LICENSE).
