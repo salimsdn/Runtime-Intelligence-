@@ -15,6 +15,18 @@ A lightweight, local-first runtime monitor for Godot 4 projects. A small Python 
 
 Monitoring is best-effort: sensor availability depends on the operating system, drivers, hardware, and Godot version. Interpret utilization carefully; a high or low reading alone does not identify a bottleneck.
 
+## How it works
+
+![Runtime Intelligence architecture: the optional Godot bridge and local Python host sampler send timestamped records to the local store, which serves snapshots and reports.](docs/images/architecture.svg)
+
+The Python service samples host metrics on its own. Add the optional Godot autoload to include engine metrics and scenario events in the same local history. The service stores records locally and exposes them through its HTTP API.
+
+## Reading a run
+
+![Illustrative CPU and FPS time series with scenario markers, showing how recorded events can provide context when reviewing metrics. The values are examples, not benchmark results.](docs/images/run-timeline.svg)
+
+This example is illustrative, not measured project data. Mark scenario boundaries with events, then compare the surrounding samples in a report. Correlated changes can help focus an investigation, but are not proof of a bottleneck.
+
 ## Quick start
 
 **Requirements:** Python 3.10 or newer, Windows 10/11 (the first supported target), and Godot 4.5.1 or newer for engine metrics. Python host sampling can be tried on other platforms, but they are not yet validated.

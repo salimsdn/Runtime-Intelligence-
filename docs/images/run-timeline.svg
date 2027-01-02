@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" role="img" aria-labelledby="title desc">
+  <title id="title">Illustrative runtime metrics across a marked scenario</title>
+  <desc id="desc">Example CPU and FPS time series share a time axis. Vertical dashed lines mark scenario start and finish; values are illustrative only.</desc>
+  <defs>
+    <style>
+      text { font-family: Inter, ui-sans-serif, system-ui, sans-serif; fill: #172033; }
+      .title { font-size: 22px; font-weight: 700; }
+      .label { font-size: 14px; font-weight: 650; }
+      .small { font-size: 12px; fill: #64748b; }
+      .axis { stroke: #94a3b8; stroke-width: 1; }
+      .grid { stroke: #e2e8f0; stroke-width: 1; }
+      .event { stroke: #8b5cf6; stroke-width: 2; stroke-dasharray: 6 5; }
+    </style>
+  </defs>
+  <rect width="1000" height="430" rx="18" fill="#f8fafc"/>
+  <text x="32" y="42" class="title">Use scenario markers to read metric trends in context</text>
+  <rect x="32" y="66" width="936" height="322" rx="12" fill="#ffffff" stroke="#cbd5e1"/>
+
+  <text x="56" y="111" class="label">Host CPU</text>
+  <text x="56" y="128" class="small">utilization (%)</text>
+  <text x="56" y="236" class="label">Godot FPS</text>
+  <text x="56" y="253" class="small">frames per second</text>
+
+  <line x1="185" y1="102" x2="930" y2="102" class="grid"/>
+  <line x1="185" y1="147" x2="930" y2="147" class="grid"/>
+  <line x1="185" y1="192" x2="930" y2="192" class="axis"/>
+  <line x1="185" y1="226" x2="930" y2="226" class="grid"/>
+  <line x1="185" y1="271" x2="930" y2="271" class="grid"/>
+  <line x1="185" y1="316" x2="930" y2="316" class="axis"/>
+  <text x="151" y="106" class="small">100</text>
+  <text x="159" y="151" class="small">50</text>
+  <text x="167" y="196" class="small">0</text>
+  <text x="159" y="230" class="small">60</text>
+  <text x="159" y="275" class="small">30</text>
+  <text x="167" y="320" class="small">0</text>
+
+  <line x1="390" y1="88" x2="390" y2="316" class="event"/>
+  <line x1="760" y1="88" x2="760" y2="316" class="event"/>
+  <rect x="334" y="76" width="112" height="22" rx="11" fill="#ede9fe"/>
+  <text x="346" y="91" class="small" fill="#6d28d9">scenario start</text>
+  <rect x="711" y="76" width="98" height="22" rx="11" fill="#ede9fe"/>
+  <text x="723" y="91" class="small" fill="#6d28d9">scenario end</text>
+
+  <polyline points="185,168 260,160 335,166 390,151 450,130 515,139 580,121 650,135 710,116 760,128 835,147 930,140" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <polyline points="185,243 260,239 335,246 390,247 450,260 515,268 580,255 650,277 710,270 760,256 835,244 930,241" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <line x1="185" y1="348" x2="220" y2="348" stroke="#2563eb" stroke-width="3"/>
+  <text x="230" y="352" class="small">Host CPU</text>
+  <line x1="330" y1="348" x2="365" y2="348" stroke="#0f766e" stroke-width="3"/>
+  <text x="375" y="352" class="small">Godot FPS</text>
+  <line x1="478" y1="348" x2="513" y2="348" class="event"/>
+  <text x="523" y="352" class="small">Recorded event</text>
+  <text x="185" y="377" class="small">Before scenario</text>
+  <text x="505" y="377" class="small">Time →</text>
+  <text x="814" y="377" class="small">After scenario</text>
+</svg>
